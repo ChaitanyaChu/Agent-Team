@@ -1,0 +1,21 @@
+node_modules/
+
+# Secrets & credentials — never commit these
+.env
+credentials.json
+service-account.json
+token.json
+
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.python-version
+
+# Outputs / generated
+outputs/
+
+# macOS
+.DS_Store
+

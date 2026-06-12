@@ -1,0 +1,89 @@
+{
+  "agents": {
+    "manager": {
+      "name": "Manager Agent",
+      "port": 8000,
+      "model": "claude-sonnet-4-6",
+      "capabilities": [
+        "task planning",
+        "agent coordination",
+        "result aggregation",
+        "parallel and sequential execution",
+        "human approval submission",
+        "google sheets task inbox polling"
+      ]
+    },
+    "accountant": {
+      "name": "Accountant Agent",
+      "port": 8001,
+      "model": "claude-sonnet-4-6",
+      "capabilities": [
+        "receipt parsing",
+        "expense categorisation",
+        "QuickBooks logging",
+        "P&L reporting",
+        "Schedule C classification",
+        "contractor payment flagging",
+        "Tax Agent escalation"
+      ]
+    },
+    "tax": {
+      "name": "Tax Agent",
+      "port": 8002,
+      "model": "claude-sonnet-4-6",
+      "capabilities": [
+        "1099 tracking",
+        "quarterly tax estimation",
+        "deduction review",
+        "year-end Schedule C package",
+        "contractor threshold monitoring",
+        "IRS rule citation"
+      ]
+    },
+    "pm": {
+      "name": "PM Agent",
+      "port": 8003,
+      "model": "claude-sonnet-4-6",
+      "capabilities": [
+        "PRD writing",
+        "backlog prioritisation",
+        "sprint planning",
+        "ticket creation",
+        "RICE scoring",
+        "Developer Agent briefing",
+        "Opportunity Solution Tree framework"
+      ]
+    },
+    "marketing": {
+      "name": "Marketing Agent",
+      "port": 8004,
+      "model": "claude-sonnet-4-6",
+      "capabilities": [
+        "campaign drafting",
+        "audience segmentation",
+        "performance analysis",
+        "content creation",
+        "brand voice enforcement",
+        "A/B test design",
+        "CRM integration"
+      ]
+    },
+    "developer": {
+      "name": "Developer Agent",
+      "port": 8005,
+      "model": "claude-sonnet-4-6",
+      "capabilities": [
+        "code editing",
+        "PR creation",
+        "code review",
+        "test writing",
+        "prompt improvement",
+        "GitHub integration",
+        "PM Agent escalation"
+      ]
+    }
+  },
+  "critic": {
+    "model": "claude-haiku-4-5-20251001"
+  }
+}

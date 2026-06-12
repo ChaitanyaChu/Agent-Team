@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent Team Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+  <style>
+    /* ── Design tokens ──────────────────────────────────────────────────────── */
+    :root {
+      --bg:        #0a0c0f;
+      --surface:   #111418;
+      --surface2:  #1a1e24;
+      --border:    #252a32;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --accent:    #4fffb0;
+
+      --manager:    #a855f7;
+      --accountant: #4fffb0;
+      --tax:        #60a5fa;
+      --pm:         #fb923c;
+      --marketing:  #f472b6;
+      --developer:  #fbbf24;
+    }
+
+    /* ── Reset ──────────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', system-ui, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono { font-family: 'Space Mono', monospace; }
+
+    /* ── Header ─────────────────────────────────────────────────────────────── */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 32px;
+      background: rgba(10,12,15,0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    .brand h1 {
+      font-family: 'Space Mono', monospace;
+      font-size: 16px; font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+    }
+
+    #statusDot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    #statusDot.running {
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: blink 1.2s ease-in-out infinite;
+    }
+
+    /* ── Animations ─────────────────────────────────────────────────────────── */
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    @keyframes shimmer {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* ── Main layout ────────────────────────────────────────────────────────── */
+    main {
+      max-width: 1440px; margin: 0 auto;
+      padding: 28px 32px;
+      display: flex; flex-direction: column; gap: 24px;
+    }
+
+    /* ── Task input ─────────────────────────────────────────────────────────── */
+    .task-row {
+      display: flex; gap: 12px; align-items: flex-end;
+    }
+
+    .task-wrap { flex: 1; }
+
+    .field-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 8px;
+    }
+
+    textarea#taskInput {
+      width: 100%;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px 16px;
+      color: var(--text); font-family: 'DM Sans', sans-serif;
+      font-size: 15px; line-height: 1.5; resize: none; height: 78px;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    textarea#taskInput:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79,255,176,0.08);
+    }
+    textarea#taskInput::placeholder { color: var(--muted); }
+
+    #runBtn {
+      height: 78px; min-width: 120px; padding: 0 28px;
+      background: var(--accent); color: #0a0c0f;
+      border: none; border-radius: 8px;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
+      cursor: pointer; transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    }
+    #runBtn:hover:not(:disabled) {
+      background: #7fffc4; transform: translateY(-1px);
+      box-shadow: 0 4px 24px rgba(79,255,176,0.28);
+    }
+    #runBtn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    /* ── Approval block ─────────────────────────────────────────────────────── */
+    #approvalBlock {
+      display: none;
+      background: linear-gradient(135deg, rgba(168,85,247,0.08), rgba(168,85,247,0.04));
+      border: 1px solid rgba(168,85,247,0.35);
+      border-left: 3px solid var(--manager);
+      border-radius: 12px; padding: 20px 24px;
+    }
+    #approvalBlock.visible { display: block; }
+
+    .approval-header {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+      color: var(--manager); text-transform: uppercase; margin-bottom: 10px;
+    }
+
+    #approvalSummary {
+      font-size: 14px; line-height: 1.7; color: var(--text);
+      white-space: pre-wrap; margin-bottom: 16px;
+      max-height: 160px; overflow-y: auto;
+    }
+
+    .approval-btns { display: flex; gap: 10px; }
+
+    .btn-approve, .btn-reject {
+      padding: 9px 22px; border-radius: 6px; border: none;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+      cursor: pointer; transition: all 0.18s;
+    }
+    .btn-approve { background: var(--accent); color: #0a0c0f; }
+    .btn-approve:hover { background: #7fffc4; }
+    .btn-reject  { background: transparent; color: #f87171; border: 1px solid #f87171; }
+    .btn-reject:hover { background: rgba(248,113,113,0.1); }
+
+    /* ── Agent cards ────────────────────────────────────────────────────────── */
+    .agents-wrap { display: flex; flex-direction: column; gap: 14px; }
+
+    .agent-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px 20px;
+      border-left: 3px solid var(--c, var(--accent));
+      transition: box-shadow 0.3s, border-color 0.3s;
+    }
+    .agent-card.thinking {
+      box-shadow: 0 0 24px rgba(var(--crgb, 79,255,176), 0.12);
+    }
+
+    .card-top {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+    }
+
+    .agent-icon {
+      width: 38px; height: 38px;
+      background: var(--surface2); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+
+    .agent-info { flex: 1; min-width: 0; }
+
+    .agent-name {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
+      color: var(--c, var(--accent)); text-transform: uppercase;
+    }
+
+    .agent-role { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .status-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; padding: 4px 10px; border-radius: 20px;
+      flex-shrink: 0;
+    }
+    .s-idle     { background: rgba(100,116,139,0.14); color: var(--muted); }
+    .s-thinking { background: rgba(96,165,250,0.14);  color: #60a5fa; animation: blink 1.2s infinite; }
+    .s-done     { background: rgba(79,255,176,0.14);  color: #4fffb0; }
+    .s-error    { background: rgba(248,113,113,0.14); color: #f87171; }
+
+    .progress-track {
+      height: 3px; background: var(--surface2); border-radius: 2px; overflow: hidden;
+      position: relative;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 2px;
+      background: var(--c, var(--accent));
+      transition: width 0.5s ease;
+      width: 0%;
+    }
+    .progress-fill.indeterminate::after {
+      content: '';
+      position: absolute; top: 0; left: 0;
+      width: 40%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      animation: shimmer 1.4s infinite;
+    }
+
+    /* 5-agent grid */
+    .agent-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 1100px) { .agent-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 700px)  { .agent-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .agent-grid .agent-card .card-top { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .agent-grid .agent-card .agent-info { width: 100%; }
+
+    /* ── File chips ─────────────────────────────────────────────────────────── */
+    #filesSection {
+      display: none;
+      flex-wrap: wrap; align-items: center; gap: 10px;
+    }
+
+    .files-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); flex-shrink: 0;
+    }
+
+    .file-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 5px 13px;
+      font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text);
+      text-decoration: none; cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .file-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Bottom split ───────────────────────────────────────────────────────── */
+    .bottom {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) { .bottom { grid-template-columns: 1fr; } }
+
+    /* ── Panel shell ────────────────────────────────────────────────────────── */
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+
+    .panel-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+      color: var(--muted); text-transform: uppercase;
+    }
+
+    .btn-small {
+      background: none; border: none; color: var(--muted);
+      font-family: 'Space Mono', monospace; font-size: 10px;
+      cursor: pointer; padding: 2px 6px; border-radius: 4px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .btn-small:hover { color: var(--text); background: var(--surface2); }
+
+    /* ── Activity log ───────────────────────────────────────────────────────── */
+    #logFeed {
+      flex: 1; overflow-y: auto; padding: 12px 16px;
+      font-family: 'Space Mono', monospace; font-size: 11px; line-height: 1.75;
+      color: var(--muted); max-height: 420px;
+      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    }
+
+    .log-line { word-break: break-all; white-space: pre-wrap; }
+    .log-line.lm  { color: #c084fc; }
+    .log-line.la  { color: #4fffb0; }
+    .log-line.lt  { color: #60a5fa; }
+    .log-line.lp  { color: #fb923c; }
+    .log-line.lmk { color: #f472b6; }
+    .log-line.ld  { color: #fbbf24; }
+    .log-line.le  { color: #f87171; }
+    .log-line.lh  { color: #4fffb0; font-weight: bold; }
+
+    /* ── Results panel ──────────────────────────────────────────────────────── */
+    .results-panel { display: flex; flex-direction: column; }
+
+    .tabs-row {
+      display: flex; gap: 2px; padding: 10px 14px 0;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto; flex-shrink: 0;
+    }
+
+    .tab-btn {
+      background: none; border: none;
+      font-family: 'Space Mono', monospace; font-size: 10px;
+      letter-spacing: 0.07em; text-transform: uppercase;
+      padding: 7px 14px; border-radius: 6px 6px 0 0;
+      cursor: pointer; color: var(--muted);
+      white-space: nowrap; transition: color 0.2s, background 0.2s;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--surface2); }
+    .tab-btn.active {
+      color: var(--accent); background: var(--surface2);
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+
+    .tab-body {
+      display: none; flex: 1; overflow-y: auto; padding: 16px 18px;
+      font-size: 13px; line-height: 1.85; color: var(--text);
+      white-space: pre-wrap; max-height: 380px;
+      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    }
+    .tab-body.active { display: block; }
+
+    /* ── Empty states ───────────────────────────────────────────────────────── */
+    .empty {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; height: 180px;
+      color: var(--muted); font-size: 13px; gap: 10px; text-align: center;
+    }
+    .empty-icon { font-size: 30px; opacity: 0.35; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="brand">
+    <div id="statusDot"></div>
+    <h1>AGENT TEAM</h1>
+  </div>
+  <span class="mono" style="font-size:10px;color:var(--muted)">DASHBOARD · v1.0</span>
+</header>
+
+<!-- ── Main ────────────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Task input -->
+  <div class="task-row">
+    <div class="task-wrap">
+      <div class="field-label">Task</div>
+      <textarea id="taskInput" placeholder="e.g. Prepare Q2 financial summary, sprint plan, and marketing campaign"></textarea>
+    </div>
+    <button id="runBtn" onclick="runTask()">RUN</button>
+  </div>
+
+  <!-- Approval block -->
+  <div id="approvalBlock">
+    <div class="approval-header">⚠ Approval Required</div>
+    <div id="approvalSummary"></div>
+    <div class="approval-btns">
+      <button class="btn-approve" onclick="submitApproval(true)">APPROVE</button>
+      <button class="btn-reject"  onclick="submitApproval(false)">REJECT</button>
+    </div>
+  </div>
+
+  <!-- Agent cards -->
+  <div class="agents-wrap">
+
+    <!-- Manager — full width -->
+    <div class="agent-card" id="card-manager"
+         style="--c:#a855f7; --crgb:168,85,247">
+      <div class="card-top">
+        <div class="agent-icon">🎯</div>
+        <div class="agent-info">
+          <div class="agent-name">Manager</div>
+          <div class="agent-role">Orchestrator — plans, delegates, aggregates, submits for approval</div>
+        </div>
+        <span class="status-badge s-idle" id="status-manager">Idle</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-manager" style="background:#a855f7"></div>
+      </div>
+    </div>
+
+    <!-- 5-agent grid -->
+    <div class="agent-grid">
+
+      <div class="agent-card" id="card-accountant"
+           style="--c:#4fffb0; --crgb:79,255,176">
+        <div class="card-top">
+          <div class="agent-icon">📊</div>
+          <div class="agent-info">
+            <div class="agent-name">Accountant</div>
+            <div class="agent-role">Finance &amp; bookkeeping</div>
+          </div>
+          <span class="status-badge s-idle" id="status-accountant">Idle</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-accountant" style="background:#4fffb0"></div>
+        </div>
+      </div>
+
+      <div class="agent-card" id="card-tax"
+           style="--c:#60a5fa; --crgb:96,165,250">
+        <div class="card-top">
+          <div class="agent-icon">📋</div>
+          <div class="agent-info">
+            <div class="agent-name">Tax</div>
+            <div class="agent-role">Tax analysis &amp; estimates</div>
+          </div>
+          <span class="status-badge s-idle" id="status-tax">Idle</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-tax" style="background:#60a5fa"></div>
+        </div>
+      </div>
+
+      <div class="agent-card" id="card-pm"
+           style="--c:#fb923c; --crgb:251,146,60">
+        <div class="card-top">
+          <div class="agent-icon">📌</div>
+          <div class="agent-info">
+            <div class="agent-name">PM</div>
+            <div class="agent-role">Product &amp; project mgmt</div>
+          </div>
+          <span class="status-badge s-idle" id="status-pm">Idle</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-pm" style="background:#fb923c"></div>
+        </div>
+      </div>
+
+      <div class="agent-card" id="card-marketing"
+           style="--c:#f472b6; --crgb:244,114,182">
+        <div class="card-top">
+          <div class="agent-icon">📣</div>
+          <div class="agent-info">
+            <div class="agent-name">Marketing</div>
+            <div class="agent-role">Campaigns &amp; content</div>
+          </div>
+          <span class="status-badge s-idle" id="status-marketing">Idle</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-marketing" style="background:#f472b6"></div>
+        </div>
+      </div>
+
+      <div class="agent-card" id="card-developer"
+           style="--c:#fbbf24; --crgb:251,191,36">
+        <div class="card-top">
+          <div class="agent-icon">💻</div>
+          <div class="agent-info">
+            <div class="agent-name">Developer</div>
+            <div class="agent-role">Code &amp; tech tasks</div>
+          </div>
+          <span class="status-badge s-idle" id="status-developer">Idle</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-developer" style="background:#fbbf24"></div>
+        </div>
+      </div>
+
+    </div><!-- /agent-grid -->
+  </div><!-- /agents-wrap -->
+
+  <!-- Generated files -->
+  <div id="filesSection">
+    <span class="files-label">Generated Files</span>
+    <div id="fileChips"></div>
+  </div>
+
+  <!-- Bottom: log + results -->
+  <div class="bottom">
+
+    <!-- Activity log -->
+    <div class="panel">
+      <div class="panel-hdr">
+        <span class="panel-title">Activity Log</span>
+        <button class="btn-small" onclick="clearLog()">CLEAR</button>
+      </div>
+      <div id="logFeed">
+        <div class="empty">
+          <div class="empty-icon">📡</div>
+          <div>Waiting for activity…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="panel results-panel">
+      <div class="panel-hdr">
+        <span class="panel-title">Results</span>
+      </div>
+      <div class="tabs-row" id="tabsRow"></div>
+      <div id="tabBodies">
+        <div class="empty">
+          <div class="empty-icon">🔮</div>
+          <div>Agent outputs will appear here</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /bottom -->
+</main>
+
+<script>
+/* ── Constants ─────────────────────────────────────────────────────────────── */
+const AGENTS = ['manager','accountant','tax','pm','marketing','developer'];
+const FILE_ICONS = { xlsx:'📊', docx:'📄', pptx:'📑', pdf:'📕' };
+
+/* ── State ─────────────────────────────────────────────────────────────────── */
+let knownLogCount  = 0;
+let activeTab      = null;
+let knownOutputs   = {};   // agent → output string already rendered
+let knownFiles     = new Set();
+
+/* ── API helpers ───────────────────────────────────────────────────────────── */
+async function post(url, body) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return r.json();
+}
+
+/* ── Run task ──────────────────────────────────────────────────────────────── */
+async function runTask() {
+  const task = document.getElementById('taskInput').value.trim();
+  if (!task) return;
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  knownLogCount = 0;
+  knownOutputs  = {};
+  knownFiles    = new Set();
+  document.getElementById('fileChips').innerHTML  = '';
+  document.getElementById('filesSection').style.display = 'none';
+  document.getElementById('tabsRow').innerHTML    = '';
+  document.getElementById('tabBodies').innerHTML  = '';
+  activeTab = null;
+  try {
+    const data = await post('/api/run', { task });
+    if (data.error) { alert(data.error); btn.disabled = false; }
+  } catch (e) {
+    alert('Failed to start task: ' + e);
+    btn.disabled = false;
+  }
+}
+
+/* ── Approval ──────────────────────────────────────────────────────────────── */
+async function submitApproval(approved) {
+  await post('/api/approve', { approved });
+  document.getElementById('approvalBlock').classList.remove('visible');
+}
+
+/* ── Clear log ─────────────────────────────────────────────────────────────── */
+function clearLog() {
+  document.getElementById('logFeed').innerHTML =
+    '<div class="empty"><div class="empty-icon">📡</div><div>Log cleared</div></div>';
+  knownLogCount = 0;
+}
+
+/* ── Update a single agent card ────────────────────────────────────────────── */
+function updateCard(name, d) {
+  const card     = document.getElementById('card-' + name);
+  const badge    = document.getElementById('status-' + name);
+  const progress = document.getElementById('progress-' + name);
+  if (!card) return;
+
+  const s = d.status;
+  badge.className = 'status-badge s-' + s;
+  badge.textContent = s.charAt(0).toUpperCase() + s.slice(1);
+
+  const fill = progress;
+  fill.style.width = (d.progress || 0) + '%';
+  if (s === 'thinking') {
+    fill.classList.add('indeterminate');
+  } else {
+    fill.classList.remove('indeterminate');
+  }
+
+  if (s === 'thinking') {
+    card.classList.add('thinking');
+  } else {
+    card.classList.remove('thinking');
+  }
+}
+
+/* ── Append new log lines ──────────────────────────────────────────────────── */
+function appendLogs(logs) {
+  if (!logs || logs.length <= knownLogCount) return;
+  const feed  = document.getElementById('logFeed');
+  const empty = feed.querySelector('.empty');
+  if (empty) empty.remove();
+
+  const newLines = logs.slice(knownLogCount);
+  newLines.forEach(msg => {
+    const div = document.createElement('div');
+    div.className = 'log-line';
+    const lower = msg.toLowerCase();
+    if      (lower.includes('[manager]') || lower.includes('→ manager'))   div.classList.add('lm');
+    else if (lower.includes('[accountant]') || lower.includes('→ accountant')) div.classList.add('la');
+    else if (lower.includes('[tax]') || lower.includes('→ tax'))           div.classList.add('lt');
+    else if (lower.includes('[pm]')  || lower.includes('→ pm'))            div.classList.add('lp');
+    else if (lower.includes('[marketing]') || lower.includes('→ marketing')) div.classList.add('lmk');
+    else if (lower.includes('[developer]') || lower.includes('→ developer')) div.classList.add('ld');
+    else if (lower.includes('error') || lower.includes('exception') || lower.includes('failed')) div.classList.add('le');
+    else if (lower.includes('[human]')) div.classList.add('lh');
+    div.textContent = msg;
+    feed.appendChild(div);
+  });
+
+  knownLogCount = logs.length;
+  feed.scrollTop = feed.scrollHeight;
+}
+
+/* ── Update approval block ─────────────────────────────────────────────────── */
+function updateApproval(pending) {
+  const block = document.getElementById('approvalBlock');
+  if (pending) {
+    document.getElementById('approvalSummary').textContent = pending.summary || '';
+    block.classList.add('visible');
+  } else {
+    block.classList.remove('visible');
+  }
+}
+
+/* ── Add file chips ────────────────────────────────────────────────────────── */
+function updateFiles(files) {
+  if (!files || !files.length) return;
+  const section = document.getElementById('filesSection');
+  const chips   = document.getElementById('fileChips');
+  files.forEach(path => {
+    if (knownFiles.has(path)) return;
+    knownFiles.add(path);
+    const ext  = path.split('.').pop().toLowerCase();
+    const name = path.split('/').pop();
+    const a    = document.createElement('span');
+    a.className = 'file-chip';
+    a.title     = path;
+    a.innerHTML = `<span>${FILE_ICONS[ext] || '📁'}</span><span>${name}</span>`;
+    chips.appendChild(a);
+    section.style.display = 'flex';
+  });
+}
+
+/* ── Update result tabs ────────────────────────────────────────────────────── */
+function updateResults(agents) {
+  const tabsRow  = document.getElementById('tabsRow');
+  const tabBodies = document.getElementById('tabBodies');
+
+  AGENTS.forEach(name => {
+    const a = agents[name];
+    if (!a || !a.output) return;
+    if (a.output === knownOutputs[name]) return;
+    knownOutputs[name] = a.output;
+
+    // Remove empty state
+    const empty = tabBodies.querySelector('.empty');
+    if (empty) empty.remove();
+
+    // Create or update tab button
+    let btn = document.getElementById('tabbtn-' + name);
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.className = 'tab-btn';
+      btn.id        = 'tabbtn-' + name;
+      btn.textContent = name.toUpperCase();
+      btn.onclick   = () => switchTab(name);
+      tabsRow.appendChild(btn);
+    }
+
+    // Create or update tab body
+    let body = document.getElementById('tabbody-' + name);
+    if (!body) {
+      body = document.createElement('div');
+      body.className = 'tab-body';
+      body.id        = 'tabbody-' + name;
+      tabBodies.appendChild(body);
+    }
+    body.textContent = a.output;
+
+    // Auto-activate first tab that appears
+    if (!activeTab) switchTab(name);
+  });
+}
+
+function switchTab(name) {
+  activeTab = name;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-body').forEach(b => b.classList.remove('active'));
+  const btn  = document.getElementById('tabbtn-'  + name);
+  const body = document.getElementById('tabbody-' + name);
+  if (btn)  btn.classList.add('active');
+  if (body) body.classList.add('active');
+}
+
+/* ── Poll loop ─────────────────────────────────────────────────────────────── */
+async function poll() {
+  try {
+    const r = await fetch('/api/status');
+    if (!r.ok) return;
+    const d = await r.json();
+
+    // Header dot
+    const dot = document.getElementById('statusDot');
+    dot.className = d.running ? 'running' : '';
+
+    // Run button
+    document.getElementById('runBtn').disabled = d.running;
+
+    // Cards
+    AGENTS.forEach(n => { if (d.agents[n]) updateCard(n, d.agents[n]); });
+
+    // Log
+    appendLogs(d.log);
+
+    // Approval
+    updateApproval(d.pending_approval);
+
+    // Files
+    updateFiles(d.files);
+
+    // Results
+    updateResults(d.agents);
+  } catch (_) {
+    // Server may be starting up — silent fail
+  }
+}
+
+setInterval(poll, 1000);
+poll();
+
+// Cmd/Ctrl+Enter submits
+document.getElementById('taskInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) runTask();
+});
+</script>
+</body>
+</html>
